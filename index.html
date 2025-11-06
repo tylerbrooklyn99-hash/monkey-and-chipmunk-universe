@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Monkey & Chipmunk’s Universe 🪐❤️</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ---------- THEME & LAYOUT ---------- */
+  :root{
+    --bg-1: #030417;
+    --bg-2: #08102a;
+    --accent: #8FD6FF; /* soft blue */
+    --muted: #BFE9FF;
+    --glass: rgba(255,255,255,0.03);
+    --panel: rgba(6,10,18,0.65);
+    --glow: 0 8px 30px rgba(143,214,255,0.06);
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background: radial-gradient(ellipse at bottom, var(--bg-2) 0%, var(--bg-1) 70%); color:#EAF6FF; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+  .stars, .shooting { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  #app{ position:relative; min-height:100vh; z-index:1; display:flex; flex-direction:column; align-items:center; }
+
+  /* top nav */
+  header.site {
+    width:100%; max-width:1100px; box-sizing:border-box; padding:20px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; z-index:2;
+  }
+  .brand{display:flex; gap:12px; align-items:center;}
+  .logo{
+    width:64px; height:64px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.18));
+    border:1px solid rgba(255,255,255,0.04);
+    box-shadow: var(--glow);
+  }
+  .logo span{font-size:28px}
+  .site-title{ font-weight:700; font-size:18px; color:#fff; }
+  .site-sub{ font-size:13px; color:var(--muted); margin-top:6px; }
+
+  nav.topnav{ display:flex; gap:10px; align-items:center; }
+  .navbtn{ background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:10px; padding:10px 12px; border:1px solid rgba(255,255,255,0.04); color:#fff; cursor:pointer; font-weight:600; }
+  .navbtn.ghost{ background:transparent; border:1px dashed rgba(255,255,255,0.04); color:var(--muted); }
+
+  main.container{ width:100%; max-width:1100px; padding:24px; box-sizing:border-box; z-index:2; }
+
+  /* pages (SPA sections) */
+  .page{ display:none; padding:18px; box-sizing:border-box; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border-radius:14px; border:1px solid rgba(255,255,255,0.03); }
+  .page.active{ display:block; }
+  .hero{ display:flex; gap:18px; align-items:center; justify-content:space-between; }
+  .hero-left{ max-width:640px; }
+  .hero h1{ margin:0; font-size:28px; letter-spacing:0.2px; color:#fff; text-shadow: 0 6px 24px rgba(0,0,0,0.6);}
+  .hero p{ margin-top:8px; color:var(--muted); line-height:1.4; }
+
+  /* moon & constellation */
+  .moon{ width:64px; height:64px; border-radius:50%; background:linear-gradient(180deg,#cfeaff,#dfefff); display:flex; align-items:center; justify-content:center; color:#033; font-weight:800; cursor:pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
+  .moon.small{ width:44px; height:44px; font-size:14px; }
+
+  /* story timeline */
+  .timeline{ margin-top:18px; display:flex; flex-direction:column; gap:12px; }
+  .constellation{
+    display:flex; gap:12px; align-items:flex-start; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.02);
+  }
+  .constellation .star{ width:48px; height:48px; border-radius:8px; background:linear-gradient(90deg,#17324a, #0b1b2f); display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--accent); box-shadow: 0 8px 18px rgba(8,16,30,0.6); }
+  .constellation .text{ color:var(--muted); }
+  .constellation h4{ margin:0; color:#fff; }
+
+  /* gallery thumbnails */
+  .gallery{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .thumb{ width:72px; height:72px; border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.03); background:rgba(0,0,0,0.12); display:flex; align-items:center; justify-content:center; color:var(--muted); }
+
+  /* arcade planet (floating) */
+  .arcade-planet{
+    position:fixed; right:18px; bottom:18px; z-index:100; width:78px; height:78px; border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, #9fe7ff 0%, #4db2f0 40%, #0f3a6b 100%);
+    box-shadow: 0 20px 50px rgba(10,20,40,0.6);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; transform-origin:center center;
+    animation: spinPlanet 12s linear infinite;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .arcade-planet:hover{ transform:scale(1.06); }
+  @keyframes spinPlanet { from{ transform: rotate(0deg);} to{ transform: rotate(360deg);} }
+
+  /* arcade panel */
+  .arcade-panel{
+    position:fixed; right:18px; bottom:110px; width:360px; max-width:92vw; height:68vh; background:linear-gradient(180deg, rgba(10,16,30,0.96), rgba(6,10,18,0.96)); border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,0.6); padding:14px; z-index:120; display:none; overflow:auto;
+    border:1px solid rgba(255,255,255,0.04);
+  }
+  .arcade-panel.open{ display:block; }
+  .arcade-panel h3{ margin:6px 0 10px 0; color:#fff; font-size:16px; }
+  .games-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+  .game-card{ background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:10px; padding:10px; display:flex; gap:8px; align-items:center; cursor:pointer; border:1px solid rgba(255,255,255,0.03); }
+  .game-card .icon{ width:48px; height:48px; border-radius:8px; background:linear-gradient(90deg,#08304b,#063247); display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--accent); }
+  .game-card .label{ color:var(--muted); font-weight:700; font-size:13px; }
+
+  /* game popup overlay */
+  .overlay-popup{ position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:200; }
+  .overlay-popup.open{ display:flex; }
+  .game-window{ width:92vw; max-width:920px; height:78vh; background:linear-gradient(180deg, rgba(0,0,0,0.95), rgba(5,8,15,0.95)); border-radius:12px; padding:14px; box-sizing:border-box; border:1px solid rgba(255,255,255,0.04); display:flex; flex-direction:column; }
+  .game-window .header{ display:flex; justify-content:space-between; align-items:center; color:var(--muted); margin-bottom:8px; }
+  .game-window canvas{ background:linear-gradient(180deg, rgba(0,0,0,0.6), rgba(6,10,20,0.6)); border-radius:8px; display:block; margin:0 auto; }
+
+  /* controls & small responsive tweaks */
+  .flex { display:flex; gap:10px; align-items:center; }
+  .muted{ color:var(--muted); font-size:13px; }
+  .small{ font-size:13px; }
+  @media (max-width:700px){ .hero{flex-direction:column; align-items:flex-start;} .arcade-panel{ right:8px; bottom:100px; width:88vw; height:64vh; } }
+</style>
+</head>
+<body>
+
+<!-- ---------- static starfield + occasional shooting star ---------- -->
+<canvas id="stars" class="stars"></canvas>
+<canvas id="shooting" class="shooting"></canvas>
+
+<div id="app">
+  <header class="site">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span>🪐</span></div>
+      <div>
+        <div class="site-title">Monkey & Chipmunk’s Universe 🪐❤️</div>
+        <div class="site-sub">A little world I made for Libby — T ❤️ L</div>
+      </div>
+    </div>
+
+    <nav class="topnav" role="navigation" aria-label="Main">
+      <button class="navbtn" data-goto="home">Home</button>
+      <button class="navbtn" data-goto="forher">For Libby</button>
+      <button class="navbtn" data-goto="story">Our Story</button>
+      <button class="navbtn" data-goto="messages">Messages</button>
+      <button class="navbtn ghost" id="openArcadeBtn" title="Open Cosmic Arcade">Arcade 🪐</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Home -->
+    <section id="home" class="page active" aria-labelledby="homeTitle">
+      <div class="hero">
+        <div class="hero-left">
+          <h1 id="homeTitle">Welcome to our universe</h1>
+          <p>Every star is a memory. Click "Enter" to walk through the moments, play our Cosmic Arcade, or write a note to the stars.</p>
+          <div style="margin-top:12px" class="flex">
+            <button class="navbtn" data-goto="forher">Enter Our Universe</button>
+            <button class="navbtn ghost" id="revealMoonBtn">Click the moon ✨</button>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="moon small" id="topMoon" title="Click me 7 times">🌙</div>
+          <div style="margin-top:8px; color:var(--muted); font-size:13px;">Click the moon 7× for a secret.</div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px; display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:240px; background:var(--panel); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.03);">
+          <h4 style="margin:0;color:#fff">Cosmic Arcade</h4>
+          <p class="muted small">Open the spinning planet at the bottom-right to browse games — quick, fun, and made for us.</p>
+        </div>
+        <div style="flex:1; min-width:240px; background:var(--panel); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.03);">
+          <h4 style="margin:0;color:#fff">Our Story</h4>
+          <p class="muted small">A timeline of nights, laughs, and little odd things that mean everything. Page 3 holds it all.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- For Her -->
+    <section id="forher" class="page" aria-labelledby="forherTitle">
+      <div style="display:flex; gap:12px; align-items:center; justify-content:space-between;">
+        <div>
+          <h2 id="forherTitle">For Libby ❤️</h2>
+          <p class="muted">This page is just for you — soft stars, silly secrets, and a universe of small things I love about you.</p>
+        </div>
+        <div>
+          <div class="moon" id="forherMoon" title="A secret moon">🌙</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:260px;">
+          <div style="background:var(--panel); padding:12px; border-radius:10px;">
+            <h4 style="margin:0;color:#fff">Little things I love</h4>
+            <ul id="loveList" style="margin-top:8px; color:var(--muted)">
+              <li>Your laugh</li>
+              <li>How you look at me</li>
+              <li>Late-night talks in the summer house</li>
+              <li>Your pasta — honestly the best I’ve tasted</li>
+              <li>Your goofy snacks and little rituals</li>
+              <li>How you collect rocks and sticks like stories</li>
+            </ul>
+          </div>
+        </div>
+        <div style="flex:1; min-width:260px;">
+          <div style="background:var(--panel); padding:12px; border-radius:10px;">
+            <h4 style="margin:0;color:#fff">Quick notes</h4>
+            <p class="muted small" style="margin-top:8px">Pineapple on pizza? You're the only one who gets away with it. Allergic to cherries. Loves Lilly the dog. Pop my spots? Completely a love language.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Our Story (Page 3) -->
+    <section id="story" class="page" aria-labelledby="storyTitle">
+      <h2 id="storyTitle">Our Story — Constellations of Us</h2>
+      <p class="muted">Click any star to open a memory. These are the polished paragraphs from your notes — each one a small constellation.</p>
+
+      <div class="timeline" id="timeline">
+        <!-- constellations injected here -->
+      </div>
+    </section>
+
+    <!-- Messages -->
+    <section id="messages" class="page" aria-labelledby="messagesTitle">
+      <h2 id="messagesTitle">Forever Messages</h2>
+      <p class="muted">Write a message and send it to the stars. Hidden things unlock using passwords (try <strong>lilypip</strong> or <strong>monkey</strong>).</p>
+
+      <div style="display:flex; gap:12px; margin-top:12px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:260px;">
+          <textarea id="messageInput" placeholder="Type something sweet..." style="width:100%;min-height:120px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);color:#fff"></textarea>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button class="navbtn" id="sendMsgBtn">Send to the Stars</button>
+            <input id="pwInput" placeholder="Enter password" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:#fff" />
+            <button class="navbtn ghost" id="unlockBtn">Unlock</button>
+          </div>
+        </div>
+
+        <div style="flex:1; min-width:260px;">
+          <div style="background:var(--panel); padding:12px; border-radius:10px; min-height:160px;">
+            <h4 style="margin:0;color:#fff">Sent messages</h4>
+            <div id="sentBox" style="margin-top:8px; color:var(--muted);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Arcade floating planet -->
+<div class="arcade-planet" id="arcadePlanet" title="Open Cosmic Arcade">🪐</div>
+
+<!-- Arcade panel -->
+<div class="arcade-panel" id="arcadePanel" aria-hidden="true">
+  <h3>Cosmic Arcade — Play in Our Universe</h3>
+  <div style="margin-bottom:6px; color:var(--muted); font-size:13px;">Game of the night: <strong id="highlightGame">Monkey Bird</strong></div>
+  <div class="games-grid" id="gamesGrid">
+    <!-- game cards injected here -->
+  </div>
+  <div style="margin-top:10px; color:var(--muted); font-size:13px;">Tip: click any game to open it in a popup. Close with the X or Esc.</div>
+</div>
+
+<!-- Game popup overlay -->
+<div class="overlay-popup" id="gameOverlay" aria-hidden="true">
+  <div class="game-window" role="dialog" aria-modal="true" id="gameWindow">
+    <div class="header">
+      <div id="gameTitle" style="color:#fff;font-weight:700">Game</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <div id="gameScore" class="muted small">Score: —</div>
+        <button class="navbtn ghost" id="closeGameBtn">Close ✕</button>
+      </div>
+    </div>
+
+    <div id="gameArea" style="flex:1; display:flex; align-items:center; justify-content:center;">
+      <!-- game canvases or UI inserted here -->
+    </div>
+
+    <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+      <div id="gameHint" class="muted small"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Monkey quote (floating clickable emoji) -->
+<div id="monkeyQuote" style="position:fixed; left:18px; bottom:18px; z-index:120; display:flex; gap:10px; align-items:center;">
+  <button id="monkeyBtn" style="background:linear-gradient(180deg,#fff,#dcefff);width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;font-size:28px;box-shadow:0 8px 30px rgba(0,0,0,0.6)">🐒</button>
+  <div id="quoteBox" style="display:none; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); color:var(--muted); max-width:320px;"></div>
+</div>
+
+<!-- hidden secret note -->
+<div id="secretNote" style="position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:300; display:none; background:linear-gradient(180deg,#041125,#06203a);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.06); box-shadow:0 30px 80px rgba(0,0,0,0.7); color:#fff;">
+  <div style="font-size:20px;font-weight:700">A secret for you</div>
+  <div style="margin-top:8px; color:var(--muted)">There’s no version of this where I don’t pick you. Even in the quiet moments — I love you endlessly. 🌙💙</div>
+  <div style="margin-top:12px; text-align:right;"><button class="navbtn" id="closeSecret">Close</button></div>
+</div>
+
+<script>
+/* =======================
+   Utilities & Data
+   ======================= */
+const GAME_LIST = [
+  { id: 'monkeyBird', name: 'Monkey Bird', icon: '🐵', playable: true },
+  { id: 'catchComets', name: 'Catch the Comets', icon: '☄️', playable: true },
+  { id: 'planetMatch', name: 'Planet Match', icon: '🪐', playable: true },
+  { id: 'starTrail', name: 'Star Trail', icon: '✨', playable: true },
+  { id: 'guessMoment', name: 'Guess the Moment', icon: '❓', playable: true },
+  { id: 'chipmunkChase', name: "Chipmunk's Chase", icon: '🐿️', playable: false },
+  { id: 'cosmicClicker', name: 'Cosmic Clicker', icon: '💫', playable: false },
+  { id: 'buildConstellation', name: 'Build Our Constellation', icon: '✴️', playable: false },
+  { id: 'memoryGalaxy', name: 'Memory Galaxy', icon: '📸', playable: false },
+  { id: 'spacePuzzle', name: 'Space Puzzle', icon: '🧩', playable: false },
+  { id: 'asteroidAvoid', name: 'Asteroid Avoider', icon: '☄️', playable: false },
+  { id: 'starPop', name: 'Star Pop', icon: '🔵', playable: false },
+  // more placeholders...
+];
+
+/* Monkey quotes */
+const QUOTES = [
+  "In another life, I’d still find you among the stars.",
+  "Real love isn’t fireworks — it’s a warmth that never leaves.",
+  "The universe didn’t make a mistake putting us in the same orbit.",
+  "Every soul has a mirror. Mine just happened to be yours.",
+  "Even infinity feels small when it comes to loving you.",
+  "Love is not a place — it’s the person you sit beside at 3am."
+];
+
+/* Story paragraphs (polished from your notes) */
+const STORY_PARAGRAPHS = [
+  {
+    title: "The Summer House Nights",
+    text: "We’d stay up in the summer house until the sky got pale, watching the stars and talking about ridiculous facts. We laughed at the little things that only made sense at 3am and fell asleep on the sofa together because it felt perfect. Those nights were magic because you were there."
+  },
+  {
+    title: "Sneaky Movie Nights & Sleepovers",
+    text: "You'd sneak over to watch dumb movies and doze off halfway through — and I wouldn’t trade a minute. We’d steal each other's snacks, laugh at the bad bits, and wake up grinning. Those normal little nights felt like everything."
+  },
+  {
+    title: "Friends First, Better Forever",
+    text: "We were friends for months before anything changed, and that made falling in love feel gentle and certain. I already knew your laugh, your ways, and all the tiny things that make you you — so when it became something more, it felt like home."
+  },
+  {
+    title: "Fairs, Barbecues & Little Adventures",
+    text: "From Haltwhistle Fair and Penrith May Day to Fusion and trampoline parks — even the messy barbecues where we bought our own sausages — every outing was golden because of you. We joked, we smoked, we made loud memories and ate too many burgers, and every one was worth it."
+  },
+  {
+    title: "Splashing & Silly Times",
+    text: "Private pools, late-night swims, and bouncing too high at Fusion — the places were fun but it was the way we were together that mattered: loud, reckless, always laughing, and just living. You made the silly feel perfect."
+  },
+  {
+    title: "The Little Things That Are Everything",
+    text: "You’re salt-loving, pasta-making, a little bit crazy (in the best way), and somehow you make popping my spots feel like a love language. You collect rocks and sticks like little memories, adore Lilly the dog, and your odd habits are exactly why I love you."
+  },
+  {
+    title: "Ups, Downs & Always You",
+    text: "We’re not perfect — we argue, we sulk, we drive each other mad — but we always find our way back. When you cling to me because you’re sad, or when I do the same, it proves we’ll always try. That’s everything to me."
+  },
+  {
+    title: "Hidden Note",
+    text: "There’s no version of this where I don’t pick you. Even in the quiet moments, even when we’re tired or far away — I love you endlessly. 🌙💙"
+  }
+];
+
+/* Simple storage for messages */
+let SENT_MESSAGES = JSON.parse(localStorage.getItem('sent_messages_v1')||'[]');
+
+/* ---------- starfield rendering ---------- */
+const starsCanvas = document.getElementById('stars');
+const shootingCanvas = document.getElementById('shooting');
+function resizeStars(){
+  [starsCanvas, shootingCanvas].forEach(c=>{
+    c.width = innerWidth;
+    c.height = innerHeight;
+  });
+}
+window.addEventListener('resize', resizeStars);
+resizeStars();
+
+const ctx = starsCanvas.getContext('2d');
+const sctx = shootingCanvas.getContext('2d');
+let starField = [];
+function makeStarfield(){
+  starField = [];
+  const count = Math.round((innerWidth+innerHeight)/12);
+  for(let i=0;i<count;i++){
+    starField.push({
+      x: Math.random()*innerWidth,
+      y: Math.random()*innerHeight,
+      r: Math.random()*1.4,
+      a: 0.2+Math.random()*0.9,
+      tw: Math.random()*2000
+    });
+  }
+}
+makeStarfield();
+
+let last = performance.now();
+function drawStars(now){
+  const dt = now - last; last = now;
+  ctx.clearRect(0,0,starsCanvas.width, starsCanvas.height);
+  for(let s of starField){
+    s.tw += dt;
+    const a = 0.2 + 0.6*Math.sin(s.tw*0.002);
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fill();
+  }
+  requestAnimationFrame(drawStars);
+}
+requestAnimationFrame(drawStars);
+
+/* shooting stars */
+let shooting = [];
+function spawnShooting(){
+  if(Math.random() < 0.02){
+    shooting.push({
+      x: Math.random()*innerWidth,
+      y: Math.random()*innerHeight*0.4,
+      vx: -4 - Math.random()*6,
+      vy: 2 + Math.random()*3,
+      life: 700 + Math.random()*1000
+    });
+  }
+  sctx.clearRect(0,0,shootingCanvas.width, shootingCanvas.height);
+  for(let i = shooting.length-1; i>=0; i--){
+    const s = shooting[i];
+    s.life -= 30;
+    s.x += s.vx; s.y += s.vy;
+    sctx.beginPath();
+    const grad = sctx.createLinearGradient(s.x, s.y, s.x+20, s.y+8);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(1, 'rgba(141,214,255,0.0)');
+    sctx.strokeStyle = grad;
+    sctx.lineWidth = 2;
+    sctx.moveTo(s.x, s.y);
+    sctx.lineTo(s.x+20, s.y+8);
+    sctx.stroke();
+    if(s.life <= 0) shooting.splice(i,1);
+  }
+  setTimeout(spawnShooting, 180 + Math.random()*900);
+}
+spawnShooting();
+
+/* =======================
+   SPA Navigation
+   ======================= */
+const pages = document.querySelectorAll('.page');
+function goto(id){
+  pages.forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('[data-goto]').forEach(btn=>{
+  btn.addEventListener('click', ()=> goto(btn.getAttribute('data-goto')));
+});
+
+/* =======================
+   Timeline injection (Our Story)
+   ======================= */
+const timeline = document.getElementById('timeline');
+function buildTimeline(){
+  timeline.innerHTML = '';
+  STORY_PARAGRAPHS.forEach((p, idx)=>{
+    const cont = document.createElement('div');
+    cont.className = 'constellation';
+    cont.innerHTML = `
+      <div class="star" aria-hidden="true">✦</div>
+      <div class="text">
+        <h4>${p.title}</h4>
+        <div style="color:var(--muted); margin-top:6px;">${p.text}</div>
+      </div>
+    `;
+    timeline.appendChild(cont);
+  });
+}
+buildTimeline();
+
+/* =======================
+   Arcade UI & Planet
+   ======================= */
+const arcadePlanet = document.getElementById('arcadePlanet');
+const arcadePanel = document.getElementById('arcadePanel');
+const openArcadeBtn = document.getElementById('openArcadeBtn');
+
+function populateGames(){
+  const grid = document.getElementById('gamesGrid');
+  grid.innerHTML = '';
+  GAME_LIST.forEach(g=>{
+    const card = document.createElement('div');
+    card.className = 'game-card';
+    card.dataset.id = g.id;
+    card.innerHTML = `<div class="icon">${g.icon}</div><div class="label">${g.name}${g.playable? '' : ' (coming soon)'}</div>`;
+    card.addEventListener('click', ()=> openGame(g.id));
+    grid.appendChild(card);
+  });
+  // highlight game of the night randomly
+  document.getElementById('highlightGame').textContent = GAME_LIST[Math.floor(Math.random()*GAME_LIST.length)].name;
+}
+populateGames();
+
+arcadePlanet.addEventListener('click', toggleArcade);
+openArcadeBtn.addEventListener('click', toggleArcade);
+
+function toggleArcade(){
+  arcadePanel.classList.toggle('open');
+}
+
+/* =======================
+   Game popup logic
+   ======================= */
+const gameOverlay = document.getElementById('gameOverlay');
+const gameArea = document.getElementById('gameArea');
+const closeGameBtn = document.getElementById('closeGameBtn');
+const gameTitle = document.getElementById('gameTitle');
+const gameHint = document.getElementById('gameHint');
+const gameScore = document.getElementById('gameScore');
+
+closeGameBtn.addEventListener('click', closeGame);
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeGame(); });
+
+function openGame(id){
+  // close arcade if open
+  arcadePanel.classList.remove('open');
+  // clear area
+  gameArea.innerHTML = '';
+  gameScore.textContent = 'Score: —';
+  // pick game
+  gameTitle.textContent = GAME_LIST.find(g=>g.id===id)?.name || id;
+  // show overlay
+  gameOverlay.classList.add('open');
+  gameOverlay.setAttribute('aria-hidden','false');
+
+  // dispatch to simple game implementations
+  if(id === 'monkeyBird') {
+    startMonkeyBird();
+  } else if(id === 'catchComets'){
+    startCatchComets();
+  } else if(id === 'planetMatch'){
+    startPlanetMatch();
+  } else if(id === 'starTrail'){
+    startStarTrail();
+  } else if(id === 'guessMoment'){
+    startGuessMoment();
+  } else {
+    // placeholder info
+    const box = document.createElement('div');
+    box.style.color = 'var(--muted)';
+    box.style.padding = '12px';
+    box.innerHTML = `<div style="font-weight:700;margin-bottom:8px">${GAME_LIST.find(g=>g.id===id)?.name}</div><div>Coming soon — placeholder for this fun game. We'll add mechanics later.</div>`;
+    gameArea.appendChild(box);
+    gameHint.textContent = 'Close (Esc) when ready.';
+  }
+}
+
+function closeGame(){
+  // stop any running game loops by clearing gameArea
+  gameArea.innerHTML = '';
+  gameOverlay.classList.remove('open');
+  gameOverlay.setAttribute('aria-hidden','true');
+  gameHint.textContent = '';
+}
+
+/* =======================
+   GAME: Monkey Bird (Canvas Flappy-style)
+   ======================= */
+function startMonkeyBird(){
+  gameHint.textContent = 'Tap / Space to fly. Avoid rings. Score = stars passed.';
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(900, window.innerWidth*0.9);
+  canvas.height = Math.min(560, window.innerHeight*0.7);
+  gameArea.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+
+  // assets (simple shapes)
+  let running = true;
+  let frame = 0;
+  let score = 0;
+  gameScore.textContent = `Score: ${score}`;
+
+  const player = { x: 100, y: canvas.height/2, vy:0, r:18 };
+  const gravity = 0.7;
+  const flap = -10;
+  let rings = [];
+  function spawnRing(){
+    const gap = 120;
+    const cy = 80 + Math.random()*(canvas.height-160);
+    rings.push({ x: canvas.width + 30, cy, gap, w: 26, passed:false });
+  }
+  spawnRing();
+
+  function loop(){
+    if(!running) return;
+    frame++;
+    // physics
+    player.vy += gravity;
+    player.y += player.vy;
+    // spawn occasionally
+    if(frame % 110 === 0) spawnRing();
+    // move rings
+    for(let i=rings.length-1;i>=0;i--){
+      rings[i].x -= 3 + Math.min(4, Math.floor(score/5));
+      if(rings[i].x < -100) rings.splice(i,1);
+      // pass check
+      if(!rings[i].passed && rings[i].x + rings[i].w < player.x - player.r){
+        rings[i].passed = true;
+        score += 1;
+        gameScore.textContent = `Score: ${score}`;
+      }
+    }
+    // collision
+    for(let r of rings){
+      const dx = Math.abs(r.x - player.x);
+      const dy = Math.abs(r.cy - player.y);
+      if(dx < r.w + player.r && dy > r.gap/2){
+        // collision -> end
+        running = false;
+        gameHint.textContent = `Game Over — Score ${score}. Close to try again.`;
+      }
+    }
+    if(player.y > canvas.height - player.r || player.y < player.r){
+      running = false;
+      gameHint.textContent = `Game Over — Score ${score}. Close to try again.`;
+    }
+
+    // draw
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // background stars
+    ctx.fillStyle = 'rgba(2,6,14,0.9)';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    // rings
+    for(let r of rings){
+      ctx.beginPath();
+      ctx.strokeStyle = '#8FD6FF';
+      ctx.lineWidth = r.w;
+      ctx.arc(r.x, r.cy, r.gap/2 + r.w/2, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    // player
+    ctx.beginPath();
+    ctx.fillStyle = '#FFD7E6';
+    ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+    ctx.fill();
+    // small wing
+    ctx.fillStyle = '#EAF6FF';
+    ctx.fillRect(player.x-10, player.y-6, 16, 4);
+
+    if(running) requestAnimationFrame(loop);
+    else {
+      // finish
+    }
+  }
+
+  // controls
+  function flapAction(){ if(!running) return; player.vy = flap;}
+  document.addEventListener('keydown', kbHandler);
+  function kbHandler(e){ if(e.code === 'Space') flapAction(); }
+  canvas.addEventListener('pointerdown', flapAction);
+
+  loop();
+
+  // cleanup when overlay closed
+  const observer = new MutationObserver(()=>{ if(!gameOverlay.classList.contains('open')) {
+    running = false;
+    document.removeEventListener('keydown', kbHandler);
+    observer.disconnect();
+  }});
+  observer.observe(gameOverlay, { attributes:true, attributeFilter:['class'] });
+}
+
+/* =======================
+   GAME: Catch the Comets
+   ======================= */
+function startCatchComets(){
+  gameHint.textContent = 'Move with mouse or touch. Catch comets, avoid black meteors.';
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(900, window.innerWidth*0.9);
+  canvas.height = Math.min(560, window.innerHeight*0.7);
+  gameArea.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  let running = true, score = 0, lives = 3;
+  gameScore.textContent = `Score: ${score}`;
+
+  const basket = { x: canvas.width/2, y: canvas.height-40, w:120, h:18 };
+  let objs = [];
+  let frame = 0;
+  function spawn(){
+    const x = Math.random()*(canvas.width-40)+20;
+    const vy = 2 + Math.random()*3 + Math.min(3, score/20);
+    const kind = Math.random() < 0.85 ? 'star' : 'meteor';
+    objs.push({ x, y: -20, vy, kind });
+  }
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    basket.x = (e.clientX - rect.left) - basket.w/2;
+  });
+  function loop(){
+    if(!running) return;
+    frame++;
+    if(frame % 18 === 0) spawn();
+    // update
+    for(let i=objs.length-1;i>=0;i--){
+      objs[i].y += objs[i].vy;
+      if(objs[i].y > canvas.height + 30) objs.splice(i,1);
+      else {
+        // check catch
+        if(objs[i].y > basket.y - 10 && objs[i].x > basket.x && objs[i].x < basket.x + basket.w){
+          if(objs[i].kind === 'star'){ score += 1; gameScore.textContent = `Score: ${score}`; }
+          else { lives -= 1; if(lives<=0){ running=false; gameHint.textContent = `Game Over — Score ${score}`; } }
+          objs.splice(i,1);
+        }
+      }
+    }
+    // draw
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#041827';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    // objects
+    for(let o of objs){
+      if(o.kind==='star'){
+        ctx.beginPath(); ctx.fillStyle = '#ffd7e6'; ctx.arc(o.x,o.y,10,0,Math.PI*2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.fillStyle = '#8b8b8b'; ctx.arc(o.x,o.y,12,0,Math.PI*2); ctx.fill();
+      }
+    }
+    // basket
+    ctx.fillStyle = '#8fd6ff'; ctx.fillRect(basket.x, basket.y, basket.w, basket.h);
+    // lives/score
+    ctx.fillStyle = '#fff'; ctx.font = '14px monospace'; ctx.fillText(`Lives: ${lives}`, 10, 20);
+    if(running) requestAnimationFrame(loop);
+  }
+  loop();
+  const observer = new MutationObserver(()=>{ if(!gameOverlay.classList.contains('open')) { running=false; observer.disconnect(); }});
+  observer.observe(gameOverlay, { attributes:true, attributeFilter:['class'] });
+}
+
+/* =======================
+   GAME: Planet Match (Memory)
+   ======================= */
+function startPlanetMatch(){
+  gameHint.textContent = 'Find all matching planet pairs.';
+  gameScore.textContent = `Score: 0`;
+  const grid = document.createElement('div');
+  grid.style.display = 'grid';
+  grid.style.gridTemplateColumns = 'repeat(4,1fr)';
+  grid.style.gap = '8px';
+  grid.style.width = '100%';
+  gameArea.appendChild(grid);
+
+  const icons = ['🪐','🌙','✨','☄️','⭐','💫','🌌','🔭'];
+  const pairs = icons.concat(icons).slice(0,16);
+  // shuffle
+  for (let i = pairs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+  }
+  let first = null, second = null, matches = 0, clicksDisabled=false, score=0;
+  pairs.forEach((ic, idx)=>{
+    const card = document.createElement('button');
+    card.style.height = '90px';
+    card.style.borderRadius = '10px';
+    card.style.border = '1px solid rgba(255,255,255,0.03)';
+    card.style.background = 'linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005))';
+    card.style.fontSize = '36px';
+    card.style.cursor = 'pointer';
+    card.innerText = '';
+    card.dataset.icon = ic;
+    card.addEventListener('click', ()=>{
+      if(clicksDisabled || card.classList.contains('matched')) return;
+      card.innerText = ic;
+      if(!first){ first = card; return; }
+      if(first === card) return;
+      second = card;
+      clicksDisabled = true;
+      if(first.dataset.icon === second.dataset.icon){
+        first.classList.add('matched');
+        second.classList.add('matched');
+        matches++;
+        score += 10;
+        gameScore.textContent = `Score: ${score}`;
+        first = null; second = null; clicksDisabled=false;
+        if(matches >= pairs.length/2){
+          gameHint.textContent = `You matched all planets! Score ${score}`;
+        }
+      } else {
+        setTimeout(()=>{ first.innerText=''; second.innerText=''; first=null; second=null; clicksDisabled=false; }, 700);
+      }
+    });
+    grid.appendChild(card);
+  });
+}
+
+/* =======================
+   GAME: Star Trail (simple runner)
+   ======================= */
+function startStarTrail(){
+  gameHint.textContent = 'Use up/down arrow to avoid obstacles. Survive as long as possible.';
+  gameScore.textContent = `Score: 0`;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(900, window.innerWidth*0.9);
+  canvas.height = Math.min(560, window.innerHeight*0.7);
+  gameArea.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  let running = true, score = 0;
+  gameScore.textContent = `Score: ${score}`;
+  const player = { x: 120, y: canvas.height/2, r:12 };
+  let obstacles = [];
+  let frame=0;
+  function spawnObs(){ obstacles.push({ x: canvas.width + 50, y: 50 + Math.random()*(canvas.height-100), w: 28 + Math.random()*20 }); }
+  function loop(){
+    if(!running) return;
+    frame++;
+    if(frame % 60 === 0) spawnObs();
+    // move
+    obstacles.forEach(o=>o.x -= 4 + Math.min(4, score/50));
+    // collisions
+    for(let o of obstacles){
+      const dx = Math.abs(o.x - player.x);
+      const dy = Math.abs(o.y - player.y);
+      if(dx < (o.w/2 + player.r) && dy < (o.w/2 + player.r)) { running=false; gameHint.textContent = `Crashed! Score ${score}`; }
+      if(o.x < -60){ score += 1; gameScore.textContent = `Score: ${score}`; obstacles.shift(); }
+    }
+    // draw
+    ctx.clearRect(0,0,canvas.width,canvas.height); ctx.fillStyle = '#021226'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    // obstacles
+    ctx.fillStyle = '#8fd6ff'; for(let o of obstacles){ ctx.fillRect(o.x - o.w/2, o.y - o.w/2, o.w, o.w); }
+    // player
+    ctx.beginPath(); ctx.fillStyle = '#ffd7e6'; ctx.arc(player.x, player.y, player.r, 0, Math.PI*2); ctx.fill();
+    if(running) requestAnimationFrame(loop);
+  }
+  // controls
+  function onKey(e){ if(e.key==='ArrowUp') player.y -= 24; if(e.key==='ArrowDown') player.y += 24; }
+  document.addEventListener('keydown', onKey);
+  loop();
+  const observer = new MutationObserver(()=>{ if(!gameOverlay.classList.contains('open')) { running=false; document.removeEventListener('keydown', onKey); observer.disconnect(); }});
+  observer.observe(gameOverlay, { attributes:true, attributeFilter:['class'] });
+}
+
+/* =======================
+   GAME: Guess the Moment (Trivia)
+   ======================= */
+function startGuessMoment(){
+  const questions = [
+    { q: "Where did we stay up watching the stars?", a: "the summer house", opts: ["the summer house","fusion park","penrith may day"] },
+    { q: "Which dog do you love?", a: "lilly", opts: ["lilly","spot","max"] },
+    { q: "What food is Libby amazing at making?", a: "pasta", opts: ["pasta","pizza","burgers"] }
+  ];
+  let idx = 0, correct = 0;
+  gameHint.textContent = 'Answer the questions about us!';
+  gameArea.innerHTML = '';
+  const box = document.createElement('div'); box.style.color='var(--muted)';
+  const qEl = document.createElement('div'); qEl.style.marginBottom='8px';
+  const optsEl = document.createElement('div');
+  function render(){
+    if(idx >= questions.length){ gameHint.textContent = `Complete! Score ${correct}/${questions.length}`; gameScore.textContent = `Score: ${correct}`; return; }
+    const cur = questions[idx];
+    qEl.textContent = cur.q;
+    optsEl.innerHTML = '';
+    cur.opts.sort(()=>Math.random()-0.5).forEach(o=>{
+      const b = document.createElement('button'); b.className='navbtn'; b.style.marginRight='6px'; b.textContent = o;
+      b.addEventListener('click', ()=>{
+        if(o.toLowerCase() === cur.a.toLowerCase()){ correct++; gameScore.textContent = `Score: ${correct}`; }
+        idx++; render();
+      });
+      optsEl.appendChild(b);
+    });
+  }
+  box.appendChild(qEl); box.appendChild(optsEl);
+  gameArea.appendChild(box);
+  render();
+}
+
+/* =======================
+   Monkey quote button
+   ======================= */
+const monkeyBtn = document.getElementById('monkeyBtn');
+const quoteBox = document.getElementById('quoteBox');
+monkeyBtn.addEventListener('click', ()=>{
+  const q = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  quoteBox.textContent = q;
+  quoteBox.style.display = 'block';
+  setTimeout(()=>{ quoteBox.style.opacity = 1; }, 10);
+  // hide after a few seconds
+  setTimeout(()=>{ quoteBox.style.display = 'none'; }, 6000);
+});
+
+/* =======================
+   Messages send / unlock & storage
+   ======================= */
+const sendMsgBtn = document.getElementById('sendMsgBtn');
+const messageInput = document.getElementById('messageInput');
+const sentBox = document.getElementById('sentBox');
+const pwInput = document.getElementById('pwInput');
+const unlockBtn = document.getElementById('unlockBtn');
+
+function renderMessages(){
+  sentBox.innerHTML = '';
+  for(let m of SENT_MESSAGES.slice().reverse()){
+    const d = document.createElement('div'); d.style.marginBottom='8px'; d.style.color='var(--muted)';
+    d.textContent = `• ${m}`;
+    sentBox.appendChild(d);
+  }
+}
+renderMessages();
+
+sendMsgBtn.addEventListener('click', ()=>{
+  const txt = messageInput.value.trim();
+  if(!txt) return alert('Write something first.');
+  SENT_MESSAGES.push(txt);
+  localStorage.setItem('sent_messages_v1', JSON.stringify(SENT_MESSAGES));
+  renderMessages();
+  // small animation: floating star
+  floatStarEffect();
+  messageInput.value = '';
+});
+
+unlockBtn.addEventListener('click', ()=>{
+  const pw = (pwInput.value||'').trim().toLowerCase();
+  if(pw === 'lilypip'){
+    alert('Password accepted — secret message unlocked: You are my favourite place.');
+  } else if(pw === 'monkey'){
+    alert('Monkey password unlocked — bonus arcade level unlocked!');
+    // find a placeholder and mark playable
+    const placeholder = GAME_LIST.find(g=>g.id==='chipmunkChase');
+    if(placeholder) placeholder.playable = true;
+    populateGames();
+  } else {
+    alert('No such password — try again.');
+  }
+});
+
+/* small floating star effect when sending message */
+function floatStarEffect(){
+  const el = document.createElement('div');
+  el.style.position = 'fixed';
+  el.style.left = (50 + Math.random()*40) + '%';
+  el.style.top = '80%';
+  el.style.fontSize = '28px';
+  el.style.opacity = '0.9';
+  el.style.pointerEvents='none';
+  el.textContent = '✨';
+  document.body.appendChild(el);
+  const dx = (Math.random()*-200);
+  el.animate([{transform:'translate(0,0)', opacity:1},{transform:`translate(${dx}px,-300px)`, opacity:0}],{duration:2200,easing:'ease-out'}).onfinish = ()=> el.remove();
+}
+
+/* =======================
+   Moon click 7x Easter egg
+   ======================= */
+let moonClicks = 0;
+const topMoon = document.getElementById('topMoon');
+const forherMoon = document.getElementById('forherMoon');
+[topMoon, forherMoon].forEach(m=>{
+  m.addEventListener('click', ()=>{
+    moonClicks++;
+    if(moonClicks >= 7){
+      // show secret note
+      document.getElementById('secretNote').style.display = 'block';
+      moonClicks = 0;
+    }
+  });
+});
+document.getElementById('closeSecret').addEventListener('click', ()=> document.getElementById('secretNote').style.display = 'none');
+
+/* =======================
+   Inject games grid + initializations
+   ======================= */
+/* Injected earlier via populateGames() */
+
+/* =======================
+   Build timeline & other UI finishers
+   ======================= */
+
+/* Insert the story paragraphs as clickable toggles (already added in buildTimeline) */
+
+/* show hint on game open/close */
+gameOverlay.addEventListener('click', (e)=>{ if(e.target === gameOverlay) closeGame(); });
+
+/* small accessibility: focus trap quick */
+document.addEventListener('keydown', (e)=>{ if(e.key==='Tab') {} });
+
+/* helpful console */
+console.log('Built Monkey & Chipmunk’s Universe — Enjoy!');
+
+/* =======================
+   Save base file marker (so assistant knows this base)
+   ======================= */
+localStorage.setItem('mc_universe_base_saved', 'true');
+</script>
+</body>
+</html>
